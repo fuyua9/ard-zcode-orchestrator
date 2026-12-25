@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 const {
   WorkflowError, WORLD_READ_CAPS, ARTIFACT_CAPS, ARTIFACT_ID_PATTERN,
-} = await import(pathToFileURL(path.join(os.homedir(), 'code', 'hmcode', 'apps', 'zcode-cli', 'packages', 'dynamic-workflow', 'dist', 'index.js')).href);
+} = await import(pathToFileURL(path.join(process.env.ZCODE_DWF_ROOT || path.join(os.homedir(), 'code', 'hmcode', 'apps', 'zcode-cli', 'packages'), 'dynamic-workflow', 'dist', 'index.js')).href);
 
 const MAX_STREAM_BYTES = WORLD_READ_CAPS.runStdoutMaxBytes;
 const DEFAULT_RUN_TIMEOUT_MS = WORLD_READ_CAPS.runDefaultTimeoutMs;

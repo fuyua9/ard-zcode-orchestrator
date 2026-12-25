@@ -69,7 +69,7 @@ flowchart LR
 - **本仓包含**：ARD 零探针路由器（`dispatch_ctl.mjs`）、无头 CLI 控制器（`deveco`、`workbuddy`、`hmcode`）、`dwf_lite` 运行器与示例（含带熔断器的异构互审模板 [`adversarial_review.dwf.ts`](./skills/antigravity-workflow-lite/examples/adversarial_review.dwf.ts)）、20 例 GT 路由回放样本、`sanitize_check.py` 脱敏门禁与全套架构/魔改文档。
 - **本仓不包含（需自备）**：
   - **`hmcode` Electron 桌面端源码/安装包**：本仓提供 `docs/zcode-fork-guide.md` 魔改指南与控制脚本，不直接打包 ZCode 桌面端；
-  - **`@zcode/dynamic-workflow` / `@zcode/dynamic-workflow-runtime` 预编译包**：`dwf_lite` 默认从本机 ZCode 构建目录（`$HOME/code/hmcode/apps/zcode-cli/packages/...`）导入；
+  - **`@zcode/dynamic-workflow` / `@zcode/dynamic-workflow-runtime` 预编译包**：`dwf_lite` 默认从环境变量 `ZCODE_DWF_ROOT`（未设置时回落到 `$HOME/code/hmcode/apps/zcode-cli/packages`）导入；
   - **第三方免费 CLI 安装与 OAuth 登录态**（`deveco`、`workbuddy`）以及私有远程算力机群。
 
 ### 真实代价：`$0` 免费池的硬伤（不藏拙）

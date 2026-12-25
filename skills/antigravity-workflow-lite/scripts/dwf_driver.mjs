@@ -3,7 +3,8 @@ import os from "node:os";
 // Lite WorkflowDriver: actor sessions, typed/untyped asks (repair/nudge/cancel), progress emit.
 import fs from 'node:fs';
 import path from 'node:path';
-const { WorkflowError } = await import(pathToFileURL(path.join(os.homedir(), 'code', 'hmcode', 'apps', 'zcode-cli', 'packages', 'dynamic-workflow', 'dist', 'index.js')).href);
+const DWF_ROOT = process.env.ZCODE_DWF_ROOT || path.join(os.homedir(), 'code', 'hmcode', 'apps', 'zcode-cli', 'packages');
+const { WorkflowError } = await import(pathToFileURL(path.join(DWF_ROOT, 'dynamic-workflow', 'dist', 'index.js')).href);
 import { ConcurrencyLimiter, DEFAULT_MAX_CONC } from './dwf_guard.mjs';
 import { runBackendTurn, extractJsonForSchema } from './dwf_backends.mjs';
 import { executeWorldRead, publishArtifact } from './dwf_world.mjs';

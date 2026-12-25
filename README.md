@@ -70,7 +70,7 @@ Most open-source AI coding tools excel at one piece of the puzzle — parallel t
 - **Included in this repo**: ARD zero-probe router (`dispatch_ctl.mjs`), headless CLI controllers (`deveco`, `workbuddy`, `hmcode`), `dwf_lite` runner scripts + examples (including [`adversarial_review.dwf.ts`](./skills/antigravity-workflow-lite/examples/adversarial_review.dwf.ts)), 20-case GT replay fixtures, `sanitize_check.py`, and architecture/fork guides.
 - **Not included (bring your own)**:
   - The **`hmcode` Electron desktop UI / ZCode source** — this repo ships the fork guide (`docs/zcode-fork-guide.md`) and control scripts, not the desktop app binary.
-  - The prebuilt **`@zcode/dynamic-workflow` & `@zcode/dynamic-workflow-runtime`** packages — `dwf_lite` imports them from a local ZCode build (`$HOME/code/hmcode/apps/zcode-cli/packages/...`).
+  - The prebuilt **`@zcode/dynamic-workflow` & `@zcode/dynamic-workflow-runtime`** packages — `dwf_lite` imports them from `ZCODE_DWF_ROOT` (defaults to `$HOME/code/hmcode/apps/zcode-cli/packages`).
   - Vendor CLI binaries & OAuth logins (`deveco`, `workbuddy`) and any private multi-machine SSH fleet.
 
 ### Real-World Caveats (The True Cost of `$0`)

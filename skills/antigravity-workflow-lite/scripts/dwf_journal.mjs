@@ -4,7 +4,8 @@ import os from "node:os";
 // 每次变更先走父类，再把一次变更以单行 JSON 追加到 journalPath。
 import fs from 'node:fs';
 import path from 'node:path';
-const { InMemoryJournalStore } = await import(pathToFileURL(path.join(os.homedir(), 'code', 'hmcode', 'apps', 'zcode-cli', 'packages', 'dynamic-workflow', 'dist', 'index.js')).href);
+const DWF_ROOT = process.env.ZCODE_DWF_ROOT || path.join(os.homedir(), 'code', 'hmcode', 'apps', 'zcode-cli', 'packages');
+const { InMemoryJournalStore } = await import(pathToFileURL(path.join(DWF_ROOT, 'dynamic-workflow', 'dist', 'index.js')).href);
 
 export class JsonlJournalStore extends InMemoryJournalStore {
   constructor(journalPath) {
