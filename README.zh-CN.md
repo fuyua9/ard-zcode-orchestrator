@@ -53,21 +53,29 @@ flowchart LR
 | **20 例 ground-truth 回放** | 每个路由决策都由一份确定性 fixture（`references/ard_gt_replay.json`）钉死，在 `self-test` 里零 token / 零网络机械回放。 |
 | **严格积分与密钥护栏** | 高耗旗舰模型默认硬拦（`exit 2`），仅显式 `--allow-credits` 才放行；任何凭据从不读取或打印；`scripts/sanitize_check.py` 给每次推送做泄密门禁。 |
 
-## 与主流开源方案对比（优势与诚实取舍）
+## 与主流开源方案对比（诚实矩阵与真实取舍）
 
-市面上优秀的开源 AI Coding 工具往往只专精某一环（终端并行看板、通用 API 工作流、或单兵 Coding Agent），但在同时需要 **4 件事** 时存在明显空白：**自动多模型互审降幻觉** + **`hmcode` 节点级可视化定位根因** + **开源好魔改** + **无缝接入本地免费 CLI（华为 DevEco / 腾讯 WorkBuddy 等）**。
+市面上优秀的开源 AI Coding 工具往往专精某一环（终端并行看板、通用 API 工作流、或单兵 Coding Agent）。本方案瞄准的是 **4 件事的交集**：自动多模型互审降幻觉 + 节点级可视化定位根因（配合 ZCode/`hmcode` fork）+ 开源好魔改 + 接入本地免费 CLI（华为 DevEco / 腾讯 WorkBuddy 等）。
 
 | 阵营 | 代表开源项目 | 自动多模型互审降幻觉 | 可视化节点查根因 | 开源好魔改 | 接本地任意免费 CLI |
 |---|---|:-:|:-:|:-:|:-:|
-| **本方案** | **`ard-zcode-orchestrator`（`hmcode` + DWF + ARD）** | ✅ | ✅ | ✅（Apache-2.0） | ✅ |
-| **多 Agent 看板/桌面端** | `vibe-kanban`、`claude-squad`、`crystal` | ❌ | ⚠️（看板/终端分屏） | ✅ | ⚠️（需自写适配） |
-| **通用可视化工作流平台** | `n8n`、`Dify`、`LangGraph`、`Mastra` | ✅ | ✅ | ⚠️ | ❌（API-first） |
-| **开源 Coding Agent 本体** | `opencode`、`OpenHands`、`Cline`、`Goose`、`Roo-Code` | ⚠️ | ❌（对话/终端流） | ✅ | ❌（直调 LLM API） |
+| **本方案** | **`ard-zcode-orchestrator`（ARD + DWF + ZCode fork）** | ✅（含 `.dwf.ts` 互审模板 + 异构路由） | ⚠️（需另行按指南构建 ZCode/`hmcode` fork，本仓不含桌面 UI 源码） | ✅（Apache-2.0） | ✅（DevEco / WorkBuddy / hmcode，需自备 CLI 登录态） |
+| **多 Agent 看板/桌面端** | `vibe-kanban`、`claude-squad`、`crystal` | ❌（开箱无，可通过外部脚本扩展） | ⚠️（看板/终端分屏，非 DAG 节点图） | ✅ | ⚠️（主流 CLI，自定义免费 CLI 需写适配） |
+| **通用可视化工作流平台** | `n8n`、`Dify`、`LangGraph`、`Mastra` | ✅ | ✅ | ⚠️（偏重或混合协议） | ❌（API-first，调本地长会话 Coding CLI 体验差） |
+| **开源 Coding Agent 本体** | `opencode`、`OpenHands`、`Cline`、`Goose`、`Roo-Code` | ⚠️（偏单会话/角色模式，可借 MCP 扩展） | ❌（对话/终端流） | ✅ | ❌（直调 LLM API） |
 | **可观测平台** | `Langfuse`、`Arize Phoenix` | ❌ | ✅ | ⚠️ | ❌（仅监控不执行） |
 
-**诚实优劣势说明**：
-- **适合用本方案**：想把多路免费/低成本 CLI 池榨干、通过异构模型互审明显降低幻觉，并且需要像 `hmcode` 那样可视化定位每一步出错原因（或无头跑可断点续跑的 `.dwf.ts`）。
-- **不适合用本方案**：只用一个付费主力 API + 单个 CLI（直接用 `opencode` / `cline` / `goose` 更省事）；或者 5 秒能搞定的本地小任务（直接本地跑确定性脚本更快，别付编排延迟税）。
+### 仓库包含什么 / 不包含什么（避免踩坑）
+- **本仓包含**：ARD 零探针路由器（`dispatch_ctl.mjs`）、无头 CLI 控制器（`deveco`、`workbuddy`、`hmcode`）、`dwf_lite` 运行器与示例（含带熔断器的异构互审模板 [`adversarial_review.dwf.ts`](./skills/antigravity-workflow-lite/examples/adversarial_review.dwf.ts)）、20 例 GT 路由回放样本、`sanitize_check.py` 脱敏门禁与全套架构/魔改文档。
+- **本仓不包含（需自备）**：
+  - **`hmcode` Electron 桌面端源码/安装包**：本仓提供 `docs/zcode-fork-guide.md` 魔改指南与控制脚本，不直接打包 ZCode 桌面端；
+  - **`@zcode/dynamic-workflow` / `@zcode/dynamic-workflow-runtime` 预编译包**：`dwf_lite` 默认从本机 ZCode 构建目录（`$HOME/code/hmcode/apps/zcode-cli/packages/...`）导入；
+  - **第三方免费 CLI 安装与 OAuth 登录态**（`deveco`、`workbuddy`）以及私有远程算力机群。
+
+### 真实代价：`$0` 免费池的硬伤（不藏拙）
+- **长尾延迟高**：免费池省钱但不快——复杂多文件调研/代码任务经常跑 **5–15 分钟**，遇到限流或卡顿会触发超时与 failover 切换；
+- **偶发双路失败**：上游厂商免费通道限流、偶发 `session_error` 或 CLI 参数变动，仍可能导致单次任务失败；
+- **适用边界**：非常契合**后台批处理、代码库审计、异步多文件改造、夜间长任务**；**不适合** 5 秒钟的交互式快查，也不适合只用一个付费主力 API + 单个 CLI 的轻量用户（直接用 `opencode` / `cline` / `goose` 更省事）。
 
 详细横向对比与取舍分析见 → [`docs/comparison.md`](./docs/comparison.md)。
 
@@ -77,14 +85,16 @@ flowchart LR
 git clone https://github.com/fuyua9/ard-zcode-orchestrator.git
 cd ard-zcode-orchestrator
 
-cp config/backends.example.json skills/antigravity-remote-dispatch/backends.json   # 按需调你的轮道
+# 复制配置模板，并将里面的占位符 $HOME 替换为你的真实本机路径
+cp config/backends.example.json skills/antigravity-remote-dispatch/backends.json
 node --version                                                                     # 需要 Node >= 22
 
 DISP=$PWD/skills/antigravity-remote-dispatch/scripts/dispatch_ctl.mjs
 node "$DISP" status --brief          # 0 token：当前池状态、在途数、下一单
 node "$DISP" plan --tier light       # 0 token：干跑这一单会落到哪条轮道
-node "$DISP" self-test               # 20 例 GT 回放 + 红队自检
 ```
+
+> **关于 `self-test` 的说明**：`node "$DISP" self-test` 包含 34 项全量回归——纯路由逻辑与 19/20 条 GT 样本可离线跑通，但涉及本机 `hmcode` 桌面配置、厂商 CLI 自检与远程溢出节点的检查项，需先按文档配好对应本地后端后才会全绿。
 
 每个后端控制器也能单独直接调，例如：
 

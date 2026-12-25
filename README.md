@@ -54,21 +54,29 @@ browser, no desktop UI, no cloud relay. Sessions survive sleep and lock.
 | **20-case ground-truth replay** | Every routing decision is pinned by a deterministic fixture (`references/ard_gt_replay.json`), replayed with zero tokens / zero network inside `self-test`. |
 | **Strict credit & secret guardrails** | Flagship paid models are hard-blocked (`exit 2`) unless `--allow-credits`; secrets are never read or logged; `scripts/sanitize_check.py` gates every push for leaks. |
 
-## How It Compares (Pros & Trade-offs)
+## How It Compares (Honest Matrix & Trade-offs)
 
-Most open-source AI coding tools excel at one piece of the puzzle — parallel terminal sessions, general API workflows, or single-agent execution — but leave a gap when you want **all four** together: automated cross-model verification (anti-hallucination), visual node-level trace debugging (`hmcode`), permissive open-source hackability, and pluggable free local CLIs (`DevEco`, `WorkBuddy`, etc.).
+Most open-source AI coding tools excel at one piece of the puzzle — parallel terminal panes, general API workflows, or single-agent execution. This repo targets the intersection of **four** needs: automated cross-model verification, visual node-level trace debugging (when paired with a ZCode/`hmcode` fork), permissive open-source hackability, and pluggable free local CLIs (`DevEco`, `WorkBuddy`).
 
 | Category | Examples | Cross-Model Anti-Hallucination | Visual Node Trace | Open & Hackable | Pluggable Local/Free CLIs |
 |---|---|:-:|:-:|:-:|:-:|
-| **This Stack** | **`ard-zcode-orchestrator` (`hmcode` + DWF + ARD)** | ✅ | ✅ | ✅ (Apache-2.0) | ✅ |
-| **Coding Kanbans / GUIs** | `vibe-kanban`, `claude-squad`, `crystal` | ❌ | ⚠️ (panes/board) | ✅ | ⚠️ (manual adapters) |
-| **Visual Workflow Platforms** | `n8n`, `Dify`, `LangGraph`, `Mastra` | ✅ | ✅ | ⚠️ | ❌ (API-first) |
-| **Open Coding Agents** | `opencode`, `OpenHands`, `Cline`, `Goose`, `Roo-Code` | ⚠️ | ❌ (chat/CLI) | ✅ | ❌ (direct LLM API) |
-| **LLM Observability** | `Langfuse`, `Arize Phoenix` | ❌ | ✅ | ⚠️ | ❌ (monitoring only) |
+| **This Stack** | **`ard-zcode-orchestrator` (ARD + DWF + ZCode fork)** | ✅ (`.dwf.ts` template + heterogeneous routing) | ⚠️ (requires separate ZCode/`hmcode` fork; UI not bundled here) | ✅ (Apache-2.0) | ✅ (DevEco / WorkBuddy / hmcode; bring your own CLI logins) |
+| **Coding Kanbans / GUIs** | `vibe-kanban`, `claude-squad`, `crystal` | ❌ (out of box; possible via custom scripts) | ⚠️ (panes/kanban, not a DAG trace) | ✅ | ⚠️ (major CLIs; custom free CLIs need adapters) |
+| **Visual Workflow Platforms** | `n8n`, `Dify`, `LangGraph`, `Mastra` | ✅ | ✅ | ⚠️ (heavier or mixed licenses) | ❌ (API-first; shell/CLI wrapping is awkward for long coding sessions) |
+| **Open Coding Agents** | `opencode`, `OpenHands`, `Cline`, `Goose`, `Roo-Code` | ⚠️ (single-session / role modes; extensible via MCP) | ❌ (chat/CLI stream) | ✅ | ❌ (calls LLM APIs directly) |
+| **LLM Observability** | `Langfuse`, `Arize Phoenix` | ❌ | ✅ | ⚠️ | ❌ (telemetry only) |
 
-**Honest trade-offs**:
-- **Use this stack** when you want `$0`/low-cost multi-CLI throughput, heterogeneous cross-checking to cut hallucinations, and visual root-cause inspection in `hmcode` (or crash-resumable headless `.dwf.ts` runs).
-- **Skip this stack** if you only use one paid API key with a single CLI (just use `opencode`/`cline`/`goose` directly), or for tiny 5-second local lookups where orchestration latency outweighs the benefit.
+### What's Included vs. Prerequisites (No Surprises)
+- **Included in this repo**: ARD zero-probe router (`dispatch_ctl.mjs`), headless CLI controllers (`deveco`, `workbuddy`, `hmcode`), `dwf_lite` runner scripts + examples (including [`adversarial_review.dwf.ts`](./skills/antigravity-workflow-lite/examples/adversarial_review.dwf.ts)), 20-case GT replay fixtures, `sanitize_check.py`, and architecture/fork guides.
+- **Not included (bring your own)**:
+  - The **`hmcode` Electron desktop UI / ZCode source** — this repo ships the fork guide (`docs/zcode-fork-guide.md`) and control scripts, not the desktop app binary.
+  - The prebuilt **`@zcode/dynamic-workflow` & `@zcode/dynamic-workflow-runtime`** packages — `dwf_lite` imports them from a local ZCode build (`$HOME/code/hmcode/apps/zcode-cli/packages/...`).
+  - Vendor CLI binaries & OAuth logins (`deveco`, `workbuddy`) and any private multi-machine SSH fleet.
+
+### Real-World Caveats (The True Cost of `$0`)
+- **High tail latency**: Free pools are cheap, not fast. Complex multi-file audits or edits routinely take **5–15 minutes** and may trigger timeouts or failovers between lanes.
+- **Occasional double-lane failures**: Upstream rate limits, transient `session_error`s, or CLI flag changes can still fail a run even with failover.
+- **Right fit vs. wrong fit**: Use this for **async/background batch work, repo audits, and overnight runs**; skip it for 5-second local lookups or if you already pay for one flagship API key and prefer a single clean CLI (`opencode`, `cline`, `goose`).
 
 Full breakdown → [`docs/comparison.md`](./docs/comparison.md).
 
@@ -78,14 +86,16 @@ Full breakdown → [`docs/comparison.md`](./docs/comparison.md).
 git clone https://github.com/fuyua9/ard-zcode-orchestrator.git
 cd ard-zcode-orchestrator
 
-cp config/backends.example.json skills/antigravity-remote-dispatch/backends.json   # tune your lanes
+# Copy template and replace placeholder $HOME paths with your actual local paths
+cp config/backends.example.json skills/antigravity-remote-dispatch/backends.json
 node --version                                                                     # require Node >= 22
 
 DISP=$PWD/skills/antigravity-remote-dispatch/scripts/dispatch_ctl.mjs
 node "$DISP" status --brief          # 0-token: current lane pools, in-flight, next order
 node "$DISP" plan --tier light       # 0-token: dry-run which backend would serve this request
-node "$DISP" self-test               # 20-case GT replay + red-team self-check
 ```
+
+> **Note on `self-test`**: `node "$DISP" self-test` includes 34 checks — the pure routing logic and 19/20 GT fixtures run offline, while environment-specific checks (local `hmcode` desktop config, vendor CLI self-tests, optional remote SSH overflow) require those local backends to be installed and configured first.
 
 Each backend controller is callable directly, e.g.:
 
