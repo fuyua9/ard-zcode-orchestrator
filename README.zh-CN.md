@@ -9,7 +9,7 @@ ARD（Antigravity Remote Dispatch）是夹在 Antigravity 协调器和四路异�
 最终得到的是：一条 **`$0` / 低成本的多提供商舰队**，7×24 无头运行、锁屏不掉线，
 外部全满时平滑降级到内置兜底，而不是一把火烧掉你的周包额度。
 
-[English → `README.md`](./README.md) · [Fork 指南 → `docs/zcode-fork-guide.md`](./docs/zcode-fork-guide.md) · [路由策略 → `docs/ard-load-balancing.md`](./docs/ard-load-balancing.md) · [DWF → `docs/why-dynamic-workflow.md`](./docs/why-dynamic-workflow.md) · [无头 CLI → `docs/headless-deveco-workbuddy.md`](./docs/headless-deveco-workbuddy.md)
+[English → `README.md`](./README.md) · [方案对比 → `docs/comparison.md`](./docs/comparison.md) · [Fork 指南 → `docs/zcode-fork-guide.md`](./docs/zcode-fork-guide.md) · [路由策略 → `docs/ard-load-balancing.md`](./docs/ard-load-balancing.md) · [DWF → `docs/why-dynamic-workflow.md`](./docs/why-dynamic-workflow.md) · [无头 CLI → `docs/headless-deveco-workbuddy.md`](./docs/headless-deveco-workbuddy.md)
 
 ![license](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![node](https://img.shields.io/badge/node-%E2%89%A522-brightgreen)
@@ -53,6 +53,24 @@ flowchart LR
 | **20 例 ground-truth 回放** | 每个路由决策都由一份确定性 fixture（`references/ard_gt_replay.json`）钉死，在 `self-test` 里零 token / 零网络机械回放。 |
 | **严格积分与密钥护栏** | 高耗旗舰模型默认硬拦（`exit 2`），仅显式 `--allow-credits` 才放行；任何凭据从不读取或打印；`scripts/sanitize_check.py` 给每次推送做泄密门禁。 |
 
+## 与主流开源方案对比（优势与诚实取舍）
+
+市面上优秀的开源 AI Coding 工具往往只专精某一环（终端并行看板、通用 API 工作流、或单兵 Coding Agent），但在同时需要 **4 件事** 时存在明显空白：**自动多模型互审降幻觉** + **`hmcode` 节点级可视化定位根因** + **开源好魔改** + **无缝接入本地免费 CLI（华为 DevEco / 腾讯 WorkBuddy 等）**。
+
+| 阵营 | 代表开源项目 | 自动多模型互审降幻觉 | 可视化节点查根因 | 开源好魔改 | 接本地任意免费 CLI |
+|---|---|:-:|:-:|:-:|:-:|
+| **本方案** | **`ard-zcode-orchestrator`（`hmcode` + DWF + ARD）** | ✅ | ✅ | ✅（Apache-2.0） | ✅ |
+| **多 Agent 看板/桌面端** | `vibe-kanban`、`claude-squad`、`crystal` | ❌ | ⚠️（看板/终端分屏） | ✅ | ⚠️（需自写适配） |
+| **通用可视化工作流平台** | `n8n`、`Dify`、`LangGraph`、`Mastra` | ✅ | ✅ | ⚠️ | ❌（API-first） |
+| **开源 Coding Agent 本体** | `opencode`、`OpenHands`、`Cline`、`Goose`、`Roo-Code` | ⚠️ | ❌（对话/终端流） | ✅ | ❌（直调 LLM API） |
+| **可观测平台** | `Langfuse`、`Arize Phoenix` | ❌ | ✅ | ⚠️ | ❌（仅监控不执行） |
+
+**诚实优劣势说明**：
+- **适合用本方案**：想把多路免费/低成本 CLI 池榨干、通过异构模型互审明显降低幻觉，并且需要像 `hmcode` 那样可视化定位每一步出错原因（或无头跑可断点续跑的 `.dwf.ts`）。
+- **不适合用本方案**：只用一个付费主力 API + 单个 CLI（直接用 `opencode` / `cline` / `goose` 更省事）；或者 5 秒能搞定的本地小任务（直接本地跑确定性脚本更快，别付编排延迟税）。
+
+详细横向对比与取舍分析见 → [`docs/comparison.md`](./docs/comparison.md)。
+
 ## 快速开始
 
 ```bash
@@ -83,6 +101,7 @@ node "$DV" run --mode readonly --cwd /path/to/example-app --prompt-file task.txt
 ard-zcode-orchestrator/
 ├── README.md / README.zh-CN.md
 ├── docs/
+│   ├── comparison.md                # 与主流开源方案（vibe-kanban/opencode/LangGraph/Dify等）4 维对比与诚实取舍
 │   ├── zcode-fork-guide.md          # ZCode fork → 无头 hmcode（local-ctl、SQLite、SSOT）
 │   ├── ard-load-balancing.md        # 零探针分层、SWRR、熔断、兜底、GT 回放
 │   ├── why-dynamic-workflow.md      # 为什么 .dwf.ts 胜过静态 prompt 链

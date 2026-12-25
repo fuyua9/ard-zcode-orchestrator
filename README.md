@@ -10,7 +10,7 @@ lanes are saturated it hands the loop back to Antigravity's own sub-agents — n
 You get a **`$0` / low-cost multi-provider fleet** that keeps running 24/7 headless, survives a
 locked screen, and degrades gracefully to a built-in fallback instead of burning your weekly quota.
 
-[中文说明 → `README.zh-CN.md`](./README.zh-CN.md) · [Fork guide → `docs/zcode-fork-guide.md`](./docs/zcode-fork-guide.md) · [Routing → `docs/ard-load-balancing.md`](./docs/ard-load-balancing.md) · [DWF → `docs/why-dynamic-workflow.md`](./docs/why-dynamic-workflow.md) · [Headless CLIs → `docs/headless-deveco-workbuddy.md`](./docs/headless-deveco-workbuddy.md)
+[中文说明 → `README.zh-CN.md`](./README.zh-CN.md) · [Comparison → `docs/comparison.md`](./docs/comparison.md) · [Fork guide → `docs/zcode-fork-guide.md`](./docs/zcode-fork-guide.md) · [Routing → `docs/ard-load-balancing.md`](./docs/ard-load-balancing.md) · [DWF → `docs/why-dynamic-workflow.md`](./docs/why-dynamic-workflow.md) · [Headless CLIs → `docs/headless-deveco-workbuddy.md`](./docs/headless-deveco-workbuddy.md)
 
 ![license](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![node](https://img.shields.io/badge/node-%E2%89%A522-brightgreen)
@@ -54,6 +54,24 @@ browser, no desktop UI, no cloud relay. Sessions survive sleep and lock.
 | **20-case ground-truth replay** | Every routing decision is pinned by a deterministic fixture (`references/ard_gt_replay.json`), replayed with zero tokens / zero network inside `self-test`. |
 | **Strict credit & secret guardrails** | Flagship paid models are hard-blocked (`exit 2`) unless `--allow-credits`; secrets are never read or logged; `scripts/sanitize_check.py` gates every push for leaks. |
 
+## How It Compares (Pros & Trade-offs)
+
+Most open-source AI coding tools excel at one piece of the puzzle — parallel terminal sessions, general API workflows, or single-agent execution — but leave a gap when you want **all four** together: automated cross-model verification (anti-hallucination), visual node-level trace debugging (`hmcode`), permissive open-source hackability, and pluggable free local CLIs (`DevEco`, `WorkBuddy`, etc.).
+
+| Category | Examples | Cross-Model Anti-Hallucination | Visual Node Trace | Open & Hackable | Pluggable Local/Free CLIs |
+|---|---|:-:|:-:|:-:|:-:|
+| **This Stack** | **`ard-zcode-orchestrator` (`hmcode` + DWF + ARD)** | ✅ | ✅ | ✅ (Apache-2.0) | ✅ |
+| **Coding Kanbans / GUIs** | `vibe-kanban`, `claude-squad`, `crystal` | ❌ | ⚠️ (panes/board) | ✅ | ⚠️ (manual adapters) |
+| **Visual Workflow Platforms** | `n8n`, `Dify`, `LangGraph`, `Mastra` | ✅ | ✅ | ⚠️ | ❌ (API-first) |
+| **Open Coding Agents** | `opencode`, `OpenHands`, `Cline`, `Goose`, `Roo-Code` | ⚠️ | ❌ (chat/CLI) | ✅ | ❌ (direct LLM API) |
+| **LLM Observability** | `Langfuse`, `Arize Phoenix` | ❌ | ✅ | ⚠️ | ❌ (monitoring only) |
+
+**Honest trade-offs**:
+- **Use this stack** when you want `$0`/low-cost multi-CLI throughput, heterogeneous cross-checking to cut hallucinations, and visual root-cause inspection in `hmcode` (or crash-resumable headless `.dwf.ts` runs).
+- **Skip this stack** if you only use one paid API key with a single CLI (just use `opencode`/`cline`/`goose` directly), or for tiny 5-second local lookups where orchestration latency outweighs the benefit.
+
+Full breakdown → [`docs/comparison.md`](./docs/comparison.md).
+
 ## Quick Start
 
 ```bash
@@ -84,6 +102,7 @@ See each `docs/*` guide for the full command surface.
 ard-zcode-orchestrator/
 ├── README.md / README.zh-CN.md
 ├── docs/
+│   ├── comparison.md                # landscape matrix vs vibe-kanban/opencode/LangGraph/Dify + honest trade-offs
 │   ├── zcode-fork-guide.md          # fork ZCode → headless hmcode (local-ctl, SQLite, SSOT)
 │   ├── ard-load-balancing.md        # zero-probe tiers, SWRR, circuit breakers, fallback, GT replay
 │   ├── why-dynamic-workflow.md      # why .dwf.ts beats static prompt chaining
