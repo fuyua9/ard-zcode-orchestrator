@@ -1,0 +1,121 @@
+{
+  "version": 3,
+  "strategy": "balanced",
+  "glmPlan": "off",
+  "startPlan": "off",
+  "bailianTokenPlan": "off",
+  "bailianApi": "off",
+  "opencodeGoPlan": "off",
+  "glmOrchestrator": "off",
+  "zeroProbeDefault": true,
+  "priority": [
+    "workbuddy",
+    "deveco",
+    "hmcode"
+  ],
+  "backends": {
+    "workbuddy": {
+      "enabled": true,
+      "role": "Headless CLI backend (0-credit hy4.1-flash + hy4flash-free + low-cost deepseek-v4.1-flash)",
+      "skill": "$HOME/.agents/skills/antigravity-command-workbuddy/SKILL.md",
+      "script": "$HOME/.agents/skills/antigravity-command-workbuddy/scripts/workbuddy_ctl.mjs"
+    },
+    "deveco": {
+      "enabled": true,
+      "role": "Huawei DevEco Code headless CLI backend (ONLY 0-cost deveco/DeepSeek-V4.1-Flash-1017; deveco/GLM-5.3 hard-blocked, 50 RPM, direct Mainland OAuth)",
+      "skill": "$HOME/.agents/skills/antigravity-command-deveco/SKILL.md",
+      "script": "$HOME/.agents/skills/antigravity-command-deveco/scripts/deveco_ctl.mjs"
+    },
+    "hmcode": {
+      "enabled": true,
+      "role": "Pure local API backend (shared db.sqlite sessions, Dynamic Workflow DWF, peak active-pool rotation, off-peak BigModel 5h rolling)",
+      "skill": "$HOME/.agents/skills/antigravity-command-hmcode/SKILL.md",
+      "script": "$HOME/.agents/skills/antigravity-command-hmcode/scripts/hmcode_ctl.mjs"
+    },
+    "zcode": {
+      "enabled": false,
+      "disabledReason": "Disabled by default; use hmcode local-ctl instead.",
+      "skill": "$HOME/.agents/skills/antigravity-command-zcode/SKILL.md",
+      "script": "$HOME/.agents/skills/antigravity-command-hmcode/scripts/hmcode_ctl.mjs"
+    }
+  },
+  "modelPolicy": {
+    "openRouterProviders": [
+      "openrouter-provider-1",
+      "openrouter-provider-2"
+    ],
+    "openRouterModels": [
+      {
+        "modelId": "nvidia/nemotron-3.5-super-vl:free",
+        "enabled": true,
+        "contextWindow": 1000000
+      },
+      {
+        "modelId": "recursive/flint-v1.1:free",
+        "enabled": true,
+        "contextWindow": 220000
+      },
+      {
+        "modelId": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "enabled": false,
+        "contextWindow": 1000000,
+        "reason": "NVIDIA DEGRADED 400"
+      }
+    ],
+    "planModelBindings": {
+      "bailianApi": [
+        {
+          "providerId": "bailian",
+          "models": [
+            "qwen4-max",
+            "deepseek-v4.1-flash-1017"
+          ]
+        }
+      ],
+      "bailianTokenPlan": [
+        {
+          "providerId": "bailian-token-plan-latest",
+          "models": [
+            "qwen4-max",
+            "qwen4.0-max-preview",
+            "qwen3.8-max",
+            "qwen3.8-flash",
+            "deepseek-v4.1-flash-1017",
+            "deepseek-v4-pro-0813",
+            "glm-5.3"
+          ]
+        }
+      ],
+      "opencodeGoPlan": [
+        {
+          "providerId": "opencode-provider-1",
+          "models": [
+            "deepseek-v4.1-flash"
+          ],
+          "contextWindow": 1000000
+        }
+      ]
+    },
+    "alwaysEnabledModels": [
+      {
+        "providerId": "opencode-provider-1",
+        "modelId": "subq-savant-1.4-free",
+        "contextWindow": 1000000
+      },
+      {
+        "providerId": "opencode-responses",
+        "modelId": "subq-savant-1.4-free",
+        "contextWindow": 1000000
+      }
+    ],
+    "alwaysDisabledModels": [
+      "muse-ember-1.1-free",
+      "meta/muse-ember-1.1:free",
+      "z-ai/glm-5.3:free",
+      "iceman-contributor-free",
+      "beam-contributor",
+      "nvidia/nemotron-3.5-lightning:free",
+      "prime-intellect/intellect-4:free"
+    ]
+  }
+}

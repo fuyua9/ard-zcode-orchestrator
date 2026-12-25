@@ -1,0 +1,25 @@
+antigravity-workflow-lite
+========================
+
+This skill reuses, without modification, the prebuilt distribution artifacts of
+two upstream packages:
+
+  @zcode/dynamic-workflow
+    $HOME/code/hmcode/apps/zcode-cli/packages/dynamic-workflow/dist
+
+  @zcode/dynamic-workflow-runtime
+    $HOME/code/hmcode/apps/zcode-cli/packages/dynamic-workflow-runtime/dist
+
+Both packages are part of the hmcode / zcode project and are licensed under the
+Apache License, Version 2.0. Attribution: Copyright hmcode / zcode contributors.
+The upstream repository's LICENSE file carries the following copyright line:
+
+  Copyright 2026 Z.AI Co., Ltd
+
+Full license text: $HOME/code/hmcode/LICENSE (Apache License, Version 2.0,
+January 2004, http://www.apache.org/licenses/).
+
+The scripts in this skill (scripts/dwf_*.mjs) load the two upstream dist entry
+points by absolute path; they do not copy, patch, or redistribute those sources.
+Any copyright and license notices embedded in the upstream build outputs remain
+in effect.

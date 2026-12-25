@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "description": "Machine-readable Ground Truth replay fixture. Every case is a deterministic replay of a real ARD production incident; replayed mechanically by scripts/dispatch_m33_gt.mjs inside `dispatch_ctl.mjs self-test` (zero tokens, zero network, no live state).",
+  "cases": [
+    {
+      "id": "gt_401_workbuddy_failover",
+      "kind": "classify",
+      "incident": "WorkBuddy/provider returned 401 Authentication required and the dispatcher aborted instead of failing over.",
+      "input": { "exitCode": 1, "error": "401 Authentication required" },
+      "expect": { "isChannelOrQuotaFailure": true }
+    },
+    {
+      "id": "gt_glm_orch_on_core_edit_offpeak",
+      "kind": "plan",
+      "incident": "Off-peak core edit should burn weekly GLM-5.4 as the mini-coordinator.",
+      "input": { "configGlmOrchestrator": "on", "tier": "core", "mode": "edit", "dateInput": "2026-12-22T23:00:00+08:00" },
+      "expect": { "reason": "glm_orchestrator_offpeak", "plan0Backend": "hmcode" }
+    },
+    {
+      "id": "gt_glm_orch_on_core_readonly_offpeak",
+      "kind": "plan",
+      "incident": "The SSOT glmOrchestrator=on toggle must never hijack readonly requests; they stay on free native headless backends.",
+      "input": { "configGlmOrchestrator": "on", "tier": "core", "mode": "readonly", "dateInput": "2026-12-22T23:00:00+08:00" },
+      "expect": { "notReason": "glm_orchestrator_offpeak", "reasonPrefix": "readonly_native_headless_" }
+    },
+    {
+      "id": "gt_glm_orch_on_weekday_peak_1500",
+      "kind": "plan",
+      "incident": "Weekday 14:00-18:00 2x peak must never burn GLM even when the orchestrator toggle is on.",
+      "input": { "configGlmOrchestrator": "on", "tier": "core", "mode": "edit", "dateInput": "2026-12-22T15:00:00+08:00" },
+      "expect": { "notReason": "glm_orchestrator_offpeak" }
+    },
+    {
+      "id": "gt_glm_orch_child_depth_1_no_recursion",
+      "kind": "plan",
+      "incident": "A child spawned by GLM-5.4 (ARD_ORCH_DEPTH >= 1) must fall through to the free-first ladder instead of recursing back into GLM.",
+      "input": { "configGlmOrchestrator": "on", "orchDepth": 1, "tier": "core", "mode": "edit", "dateInput": "2026-12-22T23:00:00+08:00" },
+      "expect": { "notReason": "glm_orchestrator_offpeak", "plan0Backend": "deveco" }
+    },
+    {
+      "id": "gt_glm_orch_explicit_no_flag",
+      "kind": "plan",
+      "incident": "--no-glm-orchestrator must force the free-first ladder even when the SSOT toggle is on.",
+      "input": { "configGlmOrchestrator": "on", "noGlmOrchestrator": true, "tier": "core", "mode": "edit", "dateInput": "2026-12-22T23:00:00+08:00" },
+      "expect": { "notReason": "glm_orchestrator_offpeak" }
+    },
+    {
+      "id": "gt_glm_orch_with_allow_arc_overflow",
+      "kind": "plan",
+      "incident": "--allow-arc Mac-load overflow must still attach ARC on the GLM orchestrator path.",
+      "input": { "configGlmOrchestrator": "on", "allowArc": true, "macLoad": 6, "tier": "core", "mode": "edit", "dateInput": "2026-12-22T23:00:00+08:00" },
+      "expect": { "plan0Backend": "arc", "reasonIncludes": "+arc_overflow" }
+    },
+    {
+      "id": "gt_dwf_lite_when_openrouter_full",
+      "kind": "plan",
+      "incident": "--require-dwf with OpenRouter daily-free exhausted must route dwf-lite to DevEco before burning weekly GLM.",
+      "input": { "requireDwf": true, "openrouterPaused": true, "dateInput": "2026-12-21T23:00:00+08:00" },
+      "expect": { "reason": "dwf_lite_free_before_glm", "plan0Backend": "deveco", "plan0DwfLite": true }
+    },
+    {
+      "id": "gt_subq_before_weekly_glm",
+      "kind": "ladder",
+      "incident": "Inside hmcode the free SubQ pool must precede the weekly BigModel GLM-5.4 pool when OpenRouter is paused.",
+      "input": { "openrouterPaused": true, "dateInput": "2026-12-21T23:00:00+08:00" },
+      "expect": { "subqBeforeGlm": true }
+    },
+    {
+      "id": "gt_glm_orch_explicit_flag_depth_1_blocked",
+      "kind": "plan",
+      "incident": "An explicit --glm-orchestrator flag combined with ARD_ORCH_DEPTH>=1 must still fall through to the free ladder: the depth fuse beats the explicit flag, never recursing into GLM-5.4.",
+      "input": { "configGlmOrchestrator": "on", "explicitGlmOrchestrator": true, "orchDepth": 1, "tier": "core", "mode": "edit", "dateInput": "2026-12-22T23:00:00+08:00" },
+      "expect": { "notReason": "glm_orchestrator_offpeak", "plan0Backend": "deveco" }
+    },
+    {
+      "id": "gt_dwf_lite_auto_passes_no_glm_orchestrator",
+      "kind": "dwf_backend",
+      "incident": "dwf_backends.buildBackendArgs({backend:'auto'}) must mechanically include --no-glm-orchestrator so dwf-lite children never recurse back into GLM.",
+      "input": { "backend": "auto", "tier": "core", "mode": "edit" },
+      "expect": { "includesNoGlmOrchestrator": true }
+    },
+    {
+      "id": "gt_dual_contract_idempotent",
+      "kind": "contract",
+      "incident": "applyReportContract(buildGlmOrchestratorPrompt(...)) must carry BOTH [GLM-ORCHESTRATOR] and [REPORT-CONTRACT], and re-applying either must be idempotent (no duplicate blocks).",
+      "input": { "prompt": "task" },
+      "expect": { "hasGlm": true, "hasReport": true, "idempotentGlm": true, "idempotentReport": true }
+    },
+    {
+      "id": "gt_deveco_rate_exceeded_short_20s_pause",
+      "kind": "deveco_rate_exceeded",
+      "incident": "DevEco 'New session request rate exceeded' is an account-level short burst: real updateStateFromRun must pause 20s (15s..30s), NOT minutes/hours, and isChannelOrQuotaFailure must return true so ARD fails over immediately to WorkBuddy/hmcode.",
+      "input": { "error": "New session request rate exceeded", "nowMs": 1798000000000 },
+      "expect": { "pauseInRange": true, "isChannelOrQuotaFailure": true }
+    },
+    {
+      "id": "gt_deveco_seed_pool_strict_same_cwd",
+      "kind": "deveco_seed_pool",
+      "incident": "A temp pool holding ONLY /private/tmp/deveco-conc-exp seeds must never be borrowed for $HOME/.agents/skills: real pickNextSeed returns null so ARD avoids the cross-cwd --fork hang.",
+      "input": { "poolCwd": "/private/tmp/deveco-conc-exp", "requestCwd": "$HOME/.agents/skills" },
+      "expect": { "pickNull": true }
+    },
+    {
+      "id": "gt_doctor_detects_tmp_only_deveco_seed_pool",
+      "kind": "doctor_seed_pool",
+      "incident": "Doctor's real inspectDevecoSeedPool must flag a tmp-only seed pool (realSeeds===0, warning==='no_non_tmp_deveco_seeds') as advisory metadata, and clear warning to null once a real cwd bucket is added.",
+      "input": { "tmpCwd": "/private/tmp/deveco-conc-exp", "realCwd": "$HOME/.agents/skills" },
+      "expect": { "ok": true, "realSeeds": 0, "warning": "no_non_tmp_deveco_seeds", "warningAfterReal": null }
+    },
+    {
+      "id": "gt_deveco_seed_warm_memory_banner_and_local_import",
+      "kind": "deveco_seed_warm_banner",
+      "incident": "Real workspaces emit '💡 Recalled N memories: ...\\n\\nOK' on seed-warm, and deveco_ctl.mjs previously re-exported verifyCleanSeed/latestContinuedSessionId without importing them into local scope (ReferenceError on seed-add/seed-warm/--continue).",
+      "input": { "rawReply": "💡 Recalled 1 memories: antigravity-ard-minimax-removal(project)\n\nOK" },
+      "expect": { "stripped": "OK", "hasLocalSessionDbImport": true }
+    },
+    {
+      "id": "gt_workbuddy_hy41_flash_free_and_paid_blocked",
+      "kind": "workbuddy_hy41",
+      "incident": "WorkBuddy added Hy4.1 flash (freeId='hy4.1-flash', paidId='hy4.1-flash-paid'): hy4.1-flash must be primary 0-credit free model ahead of hy4flash-free, while hy4.1-flash-paid must be HARD-BLOCKED unless --allow-credits.",
+      "input": {},
+      "expect": { "hy41Free": true, "hy41PaidBlocked": true, "noPaidFirst": "hy4.1-flash", "noPaidCount": 2 }
+    },
+    {
+      "id": "gt_glm_orch_prefers_deveco_dwf_lite_over_native_cwf",
+      "kind": "glm_deveco_cwf_policy",
+      "incident": "Huawei DevEco has ~500M-1B/day free capacity (0 quotaErr across 851M tokens), while native CreateWorkflow cannot see DevEco and burns weekly GLM: GLM-5.4 orchestrator prompt must explicitly direct CWF/parallel leaf work to dwf_lite --backend deveco/auto over native CreateWorkflow.",
+      "input": { "prompt": "audit repo" },
+      "expect": { "mentionsDevecoDwfLite": true, "warnsNativeCwfBurnsGlm": true }
+    },
+    {
+      "id": "gt_hmcode_watch_grace_covers_glm_thinking_gap",
+      "kind": "hmcode_watch_grace",
+      "incident": "hmcode_ctl.mjs watch hardcoded a 60s 'still active' cutoff both for granting +120s grace and for classifying still_running_timeout vs timeout. GLM-5.4 single thinking/tool turns run longer than 60s, so whenever a 240-360s --timeout deadline expired mid-turn the watch refused grace, answered reason:'timeout', and dispatch_ctl.mjs stopped the LIVE session (watch_timeout_auto_stopped). Replays the REAL exported computeWatchActiveWindowMs / shouldExtendWatchGrace.",
+      "input": {
+        "startMs": 0, "deadlineMs": 240000, "timeoutSec": 240, "stallSec": 360, "maxWatchSec": 1800,
+        "probes": [
+          { "name": "silent_150s_p90_ttft", "nowMs": 240001, "lastActivityMs": 90001 },
+          { "name": "silent_216s_p90_turn", "nowMs": 240001, "lastActivityMs": 24001 },
+          { "name": "silent_240s_at_cap", "nowMs": 240001, "lastActivityMs": 1 },
+          { "name": "silent_260s_past_cap", "nowMs": 240001, "lastActivityMs": -19999 },
+          { "name": "active_at_max_watch_ceiling", "nowMs": 1800000, "lastActivityMs": 1795000 },
+          { "name": "silent_5s_before_deadline", "nowMs": 239999, "lastActivityMs": 234999 }
+        ]
+      },
+      "expect": {
+        "activeWindowMs": 240000,
+        "activeWindowLeStall": true,
+        "extend": { "silent_150s_p90_ttft": true, "silent_216s_p90_turn": true, "silent_240s_at_cap": false, "silent_260s_past_cap": false, "active_at_max_watch_ceiling": false, "silent_5s_before_deadline": false }
+      }
+    },
+    {
+      "id": "gt_all_lanes_full_returns_gemini_fallback_ladder",
+      "kind": "plan",
+      "incident": "ALL external ARD lanes paused/exhausted (DevEco +20s, WorkBuddy +2h, hmcode +1h, glmPlan=off) -> empty plan carries geminiFallback ladder so Gemini self-regulates instead of stalling.",
+      "input": { "tier": "light", "mode": "edit", "dateInput": "2026-12-25T23:00:00+08:00", "configGlmPlan": "off", "dvPaused": 20, "wbPaused": 7200, "hmPaused": 3600 },
+      "expect": { "planLengthZero": true, "geminiFallbackActive": true, "recommendedSubagentModel": "flash_lite", "recommendedSubagentModelCore": "flash", "earliestResetTargetPrefix": "deveco:" }
+    }
+  ]
+}

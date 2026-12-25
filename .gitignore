@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+*.log
+*.sqlite*
+*.bak
+.env*
+credentials.json
+state.json
+history.jsonl
+.deveco/
+__pycache__/
+.zcode/
